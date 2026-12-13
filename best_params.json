@@ -1,0 +1,34 @@
+{
+  "box_hours": 168,
+  "pump_window": 48,
+  "box_max_width": 0.3,
+  "k_trigger": 3.0,
+  "min_pump": 0.5,
+  "rvol_min": 3.0,
+  "min_turnover24": 2000000,
+  "cooldown_hours": 336,
+  "variant": "A",
+  "tf": "8h",
+  "ladder": [
+    3,
+    5,
+    8
+  ],
+  "weights": [
+    0.3,
+    0.3,
+    0.4
+  ],
+  "entry_window": 96,
+  "exh_ratio": 0.5,
+  "wick_min": 0.05,
+  "stop_pct": 0.2,
+  "stop_min_above_top": 0.03,
+  "tp1_frac": 0.5,
+  "tp1_close": 0.6,
+  "trail_pct": 0.03,
+  "max_hold": 168,
+  "maker_fee": 0.0002,
+  "taker_fee": 0.00055,
+  "slip": 0.003
+}

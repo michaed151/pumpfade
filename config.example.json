@@ -1,0 +1,8 @@
+{
+  "equity_usdt": 1000,
+  "risk_per_trade": 0.03,
+  "margin_cap": 0.2,
+  "lev_max": 5,
+  "mmr": 0.01,
+  "watch_rvol": 2.0
+}
