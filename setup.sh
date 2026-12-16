@@ -4,7 +4,7 @@
 REPO="michaed151/pumpfade"
 BASE="https://raw.githubusercontent.com/$REPO/main"
 DIR="$HOME/pumpfade"
-FILES="strategy.py dashboard.py scan_lite.py run_loop.sh tg_setup.py best_params.json config.example.json README.md"
+FILES="strategy.py dashboard.py scan_lite.py ls_paper.py run_loop.sh tg_setup.py best_params.json config.example.json README.md"
 
 fail() { echo; echo "安裝中斷：$1"; echo "請截圖這個畫面詢問提供者。"; exit 1; }
 
@@ -73,6 +73,9 @@ case "$1" in
   log) tail -30 "$DIR/logs/loop.log" 2>/dev/null ;;
   web) termux-open-url http://127.0.0.1:8765 2>/dev/null || echo "用瀏覽器開 http://127.0.0.1:8765" ;;
   paper) cat "$DIR/logs/paper_trades.csv" 2>/dev/null || echo "還沒有結束的模擬交易。" ;;
+  paper2)
+    python -c "import json;s=json.load(open('$DIR/ls/state.json'));print(f\"策略二 資金 {s['equity']:.2f} USDT（起始 {s['start_equity']:.0f}），持倉 {len(s['positions'])} 筆\");[print(' ',p['symbol'],'多' if p['side']>0 else '空','進場',p['entry'],'停損',round(p['sl'],8),'停利',round(p['tp'],8)) for p in s['positions']]" 2>/dev/null || echo "策略二模擬盤還沒開始（第一次在下一根 4 小時 K 棒收盤後執行）"
+    cat "$DIR/ls/paper_trades.csv" 2>/dev/null ;;
   telegram) python "$DIR/tg_setup.py" --reset && stop && start ;;
   money)
     read -r -p "新的合約帳戶資金 USDT: " EQ
@@ -84,7 +87,8 @@ case "$1" in
   *)
     echo "pumpfade status     看是否在執行、最近掃描結果"
     echo "pumpfade web        打開提示網頁"
-    echo "pumpfade paper      看模擬交易紀錄"
+    echo "pumpfade paper      看策略一（小幣高空）模擬交易紀錄"
+    echo "pumpfade paper2     看策略二（多空比大師）模擬資金、持倉與交易紀錄"
     echo "pumpfade restart    重新啟動"
     echo "pumpfade update     更新到最新版本"
     echo "pumpfade telegram   重新設定 Telegram"

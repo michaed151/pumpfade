@@ -64,11 +64,20 @@ Telegram 收到「設定完成」就安裝好了。第一次掃描約 3–10 分
 | `pumpfade` | 列出所有指令 |
 | `pumpfade status` | 看是否在執行、最近掃描結果 |
 | `pumpfade web` | 打開完整提示網頁 |
-| `pumpfade paper` | 看模擬交易紀錄 |
+| `pumpfade paper` | 看策略一模擬交易紀錄 |
+| `pumpfade paper2` | 看策略二模擬資金、持倉與交易紀錄 |
 | `pumpfade update` | 更新到最新版本 |
 | `pumpfade money` | 修改資金 |
 | `pumpfade telegram` | 重新設定 Telegram |
 | `pumpfade uninstall` | 停止並取消開機啟動 |
+
+## 策略二：多空比大師（模擬盤）
+
+同一支手機也會跑第二個策略的自動模擬盤，不會下任何真實訂單：
+- 每月取成交額前 30 大的幣，日線（台灣 08:00）定多空方向，4 小時 K 棒收盤找進場
+- 停損 ATR×3、停利 3 倍停損、最多持有 7 天；每筆風險 1.25%，同時最多 3 筆
+- 開倉、平倉會推 Telegram，中午推一份模擬資金與持倉
+- 查看：`pumpfade paper2`
 
 ## 常見問題
 
