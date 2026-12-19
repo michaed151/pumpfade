@@ -6,6 +6,7 @@
 - 停損：進場價 − 2 × ATR(20)；出場：跌破「前 20 個交易日最低價」
 - 用總資金的 30%（另外 70% 由 mom_paper.py 動能管理）；每筆停損虧這 30% 的 0.4%，同時最多 5 筆，單筆名目 ≤ 這部分資金
 - 成本：手續費 0.055%＋滑價 0.05%（雙邊）、資金費率每天 0.009%（保守）
+- 資金以 BYUSDT 當保證金，假設年息 1.3%（每個交易日計入）
 
 由 run_loop.sh 每小時呼叫；只有美股收盤（美東 16:30 後）出現新的完整交易日才做事。
 台灣時間約早上 5～6 點收到當天訊號，當晚美股開盤（台灣 21:30／22:30）進場。不會下任何真實訂單。
@@ -258,6 +259,7 @@ def step_day(state, day, data, msgs):
         state["pending"].append({"tk": tk, "atr": atr, "signal_day": day, "close": c})
         msgs.append(f"新訊號 {tk}（{bybit_symbol(tk)}）收盤 {fmt(c)} 突破 55 日高 {fmt(hi55)}｜"
                     f"下個交易日開盤做多，預估停損 {fmt(c - P['stop_n'] * atr)}")
+    state["equity"] += state["equity"] * 0.013 / 252  # BYUSDT 年息
     state["last_day"] = day
 
 

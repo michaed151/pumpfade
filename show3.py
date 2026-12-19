@@ -18,9 +18,15 @@ else:
     st = sum(s["start_equity"] for s in (m, t) if s)
     print(f"策略三 美股組合 總資金 {tot:.2f} USDT（起始 {st:.0f}，{tot / st - 1:+.1%}）")
     if m:
-        print(f"\n[動能 70%] {m['equity']:.2f} USDT，持股 {len(m['hold'])} 檔")
-        for tk, h in m["hold"].items():
-            print(f"  {tk:6s} 進場 {h['entry']:.2f}（{h['since']}）現價 {h['last']:.2f}  {h['last'] / h['entry'] - 1:+.1%}")
+        agg = {}
+        for tr in m.get("tr", []):
+            for tk, h in tr["hold"].items():
+                v, c = agg.get(tk, (0.0, 0.0))
+                agg[tk] = (v + h["units"] * h["last"], c + h["units"] * h["entry"])
+        cash = sum(tr["cash"] for tr in m.get("tr", []))
+        print(f"\n[動能 70%，分 4 份換股] {m['equity']:.2f} USDT，持股 {len(agg)} 檔，現金 {cash:.2f}")
+        for tk, (v, c) in sorted(agg.items(), key=lambda x: -x[1][0]):
+            print(f"  {tk:6s} 市值 {v:8.2f}（{v / m['equity']:.0%}）  {v / c - 1:+.1%}")
     if t:
         print(f"\n[海龜 30%] {t['equity']:.2f} USDT，持倉 {len(t['positions'])} 筆，待進場 {len(t['pending'])} 筆")
         for p in t["positions"]:
