@@ -331,7 +331,7 @@ def summary(state):
     pend = "、".join(x["tk"] for x in state["pending"]) or "無"
     if telegram(f"【策略三 美股組合｜海龜 30%】{today} 模擬盤\n資金 {state['equity']:.2f} USDT"
                 f"（{state['equity'] / state['start_equity'] - 1:+.1%}，自 {state['started']} 起）\n"
-                f"持倉：\n{pos}\n今晚待進場：{pend}"):
+                f"持倉：\n{pos}\n下個交易日開盤（台灣晚上）待進場：{pend}"):
         state["summary_date"] = today
 
 
