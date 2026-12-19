@@ -85,7 +85,7 @@ case "$1" in
     read -r -p "目前 BYUSDT 年息幾 %（例如 6.6）: " APR
     python -c "import json;p='$DIR/config.json';c=json.load(open(p));c['byusdt_apr']=float('$APR');json.dump(c,open(p,'w'),indent=2)" && echo "已更新，策略三模擬盤從下一個交易日起用 $APR% 計息。" ;;
   update)
-    curl -fsSL "https://raw.githubusercontent.com/$(cat "$DIR/.repo")/main/setup.sh" -o "$HOME/setup.sh" && bash "$HOME/setup.sh" ;;
+    curl -fsSL "https://raw.githubusercontent.com/$(cat "$DIR/.repo")/main/setup.sh" -o "$HOME/setup.sh" && exec bash "$HOME/setup.sh" ;;
   uninstall)
     stop; rm -f "$HOME/.termux/boot/start-pumpfade.sh"; echo "已停止並取消開機啟動。程式資料夾 ~/pumpfade 保留，要刪除請自行輸入 rm -r ~/pumpfade" ;;
   *)
