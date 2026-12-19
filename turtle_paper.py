@@ -1,10 +1,10 @@
-"""策略三：美股海龜（只做多）— 手機自動模擬盤（只用 Python 內建功能）。
+"""策略三：美股組合的「海龜 30%」（只做多）— 手機自動模擬盤（只用 Python 內建功能）。
 
 規則與電腦回測相同（ls-ratio-us/us_methods.py 的 turtle，只做多）：
 - 標的：75 檔有上 Bybit 美股永續合約的大型股，價格用 Yahoo 實股日 K（美股正規時段）
 - 收盤價突破「前 55 個交易日最高價」→ 下一個交易日開盤做多
 - 停損：進場價 − 2 × ATR(20)；出場：跌破「前 20 個交易日最低價」
-- 每筆停損虧總資金 0.75%，同時最多 5 筆，單筆名目 ≤ 總資金
+- 用總資金的 30%（另外 70% 由 mom_paper.py 動能管理）；每筆停損虧這 30% 的 0.4%，同時最多 5 筆，單筆名目 ≤ 這部分資金
 - 成本：手續費 0.055%＋滑價 0.05%（雙邊）、資金費率每天 0.009%（保守）
 
 由 run_loop.sh 每小時呼叫；只有美股收盤（美東 16:30 後）出現新的完整交易日才做事。
@@ -24,13 +24,14 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 D = os.path.join(ROOT, "tt")
 TW = timezone(timedelta(hours=8))
 
-P = {"n_in": 55, "n_out": 20, "atr_n": 20, "stop_n": 2.0, "risk": 0.0075, "max_pos": 5, "max_notional": 1.0,
+P = {"n_in": 55, "n_out": 20, "atr_n": 20, "stop_n": 2.0, "risk": 0.004, "max_pos": 5, "max_notional": 1.0,
      "fee": 0.00055 + 0.0005, "fund_day": 0.00009}
 STOCKS = ("AAPL MSFT NVDA AMZN GOOGL META TSLA AVGO ORCL AMD INTC MU TSM QCOM ARM ASML AMAT KLAC LRCX TXN ADBE "
           "CRM NOW PLTR SNOW NET CRWD PANW SHOP UBER NFLX DIS COIN MSTR HOOD PYPL SOFI JPM BAC GS V MA WMT COST "
           "KO PEP MCD NKE LLY UNH JNJ PFE MRK ABBV XOM BA GE LMT IBM CSCO DELL ANET HD BKNG INTU ISRG TMO PG "
           "AXP BX MELI SPOT RBLX DKNG").split()
 BYBIT_NAME = {"AMD": "AMDSTOCKUSDT"}  # Bybit 合約名稱和股票代號不同的
+SHARE = 0.30  # 佔總資金比例
 
 
 def bybit_symbol(tk):
@@ -132,13 +133,13 @@ def last_complete_day():
 
 
 # ---------------- 資料 ----------------
-def yahoo_daily(tk):
-    """一年日 K：[(日期, o, h, l, c)]，只留完整的 K 棒。"""
+def yahoo_daily(tk, rng="1y"):
+    """日 K（預設一年）：[(日期, o, h, l, c)]，只留完整的 K 棒。"""
     q = urllib.parse.quote(tk)
     last = None
     for host in ("query1.finance.yahoo.com", "query2.finance.yahoo.com"):
         try:
-            j = get_json(host, f"/v8/finance/chart/{q}?range=1y&interval=1d&includePrePost=false")
+            j = get_json(host, f"/v8/finance/chart/{q}?range={rng}&interval=1d&includePrePost=false")
             break
         except ApiError as e:
             last = e
@@ -266,10 +267,11 @@ def main():
     sp = os.path.join(D, "state.json")
     state = load(sp, {})
     target = last_complete_day()
-    if "equity" not in state:
-        eq = float(cfg.get("equity_usdt", 1000))
-        state.update(equity=eq, start_equity=eq, started=target, positions=[], pending=[], last_day=None)
-        telegram(f"【策略三 美股海龜】模擬盤啟動：資金 {eq:.0f} USDT，只做多、每筆風險 0.75%、同時最多 5 筆。\n"
+    if state.get("v") != 2:  # 2026-12-19 改成組合裡的 30%、每筆風險 0.4%，舊的模擬盤重來
+        eq = float(cfg.get("equity_usdt", 1000)) * SHARE
+        state = {"v": 2, "equity": eq, "start_equity": eq, "started": target, "positions": [], "pending": [],
+                 "last_day": None}
+        telegram(f"【策略三 美股組合｜海龜 30%】模擬盤啟動：資金 {eq:.0f} USDT，只做多、每筆風險 0.4%、同時最多 5 筆。\n"
                  f"每天美股收盤後（台灣早上 5～6 點）通知訊號。")
     if state.get("last_day") and state["last_day"] >= target and "--force" not in sys.argv:
         summary(state)
@@ -297,7 +299,7 @@ def main():
                 continue  # 這一天只有少數股票有資料（可能是部分資料），跳過
             step_day(state, day, data, msgs)
         if msgs:
-            telegram(f"【策略三 美股海龜】{state['last_day']} 收盤\n" + "\n".join(msgs) +
+            telegram(f"【策略三 美股組合｜海龜 30%】{state['last_day']} 收盤\n" + "\n".join(msgs) +
                      f"\n模擬資金 {state['equity']:.2f} USDT（{state['equity'] / state['start_equity'] - 1:+.1%}）")
     if errors:
         with open(os.path.join(D, "errors.log"), "a", encoding="utf-8") as fh:
@@ -316,7 +318,7 @@ def summary(state):
     pos = "\n".join(f"  {p['tk']} 進場 {fmt(p['entry'])}（{p['entry_day']}）｜停損 {fmt(p['stop'])}"
                     for p in state["positions"]) or "  無"
     pend = "、".join(x["tk"] for x in state["pending"]) or "無"
-    if telegram(f"【策略三 美股海龜】{today} 模擬盤\n資金 {state['equity']:.2f} USDT"
+    if telegram(f"【策略三 美股組合｜海龜 30%】{today} 模擬盤\n資金 {state['equity']:.2f} USDT"
                 f"（{state['equity'] / state['start_equity'] - 1:+.1%}，自 {state['started']} 起）\n"
                 f"持倉：\n{pos}\n今晚待進場：{pend}"):
         state["summary_date"] = today
