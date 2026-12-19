@@ -16,6 +16,7 @@ fi
 while true; do
   python scan_lite.py >> logs/loop.log 2>&1
   [ -f ls_paper.py ] && python ls_paper.py >> logs/ls_loop.log 2>&1
+  [ -f turtle_paper.py ] && python turtle_paper.py >> logs/tt_loop.log 2>&1
   now=$(date +%s)
   next=$(( (now / 3600 + 1) * 3600 + 180 ))
   sleep $(( next - now ))
