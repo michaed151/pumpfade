@@ -81,6 +81,9 @@ case "$1" in
   money)
     read -r -p "新的合約帳戶資金 USDT: " EQ
     python -c "import json,sys;p='$DIR/config.json';c=json.load(open(p));c['equity_usdt']=float('$EQ');json.dump(c,open(p,'w'),indent=2)" && echo "已更新。" ;;
+  apr)
+    read -r -p "目前 BYUSDT 年息幾 %（例如 6.6）: " APR
+    python -c "import json;p='$DIR/config.json';c=json.load(open(p));c['byusdt_apr']=float('$APR');json.dump(c,open(p,'w'),indent=2)" && echo "已更新，策略三模擬盤從下一個交易日起用 $APR% 計息。" ;;
   update)
     curl -fsSL "https://raw.githubusercontent.com/$(cat "$DIR/.repo")/main/setup.sh" -o "$HOME/setup.sh" && bash "$HOME/setup.sh" ;;
   uninstall)
@@ -95,6 +98,7 @@ case "$1" in
     echo "pumpfade update     更新到最新版本"
     echo "pumpfade telegram   重新設定 Telegram"
     echo "pumpfade money      修改資金"
+    echo "pumpfade apr        設定 BYUSDT 年息（策略三模擬盤計息用）"
     echo "pumpfade log        看詳細紀錄（出問題時用）"
     echo "pumpfade stop       停止"
     echo "pumpfade uninstall  停止並取消開機啟動" ;;

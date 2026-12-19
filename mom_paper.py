@@ -6,7 +6,7 @@
 - 依分數由高到低挑 10 檔，每個產業最多 2 檔；等權重（各 10%）、只做多、總曝險 1 倍
 - 資金分 4 份，每份每 21 個交易日換股一次，起始錯開 0/5/10/15 個交易日（分批換股，2026-12-19 測試後採用）
 - 換股在判斷日的下一個交易日開盤；成本：換手 × 0.105%，資金費率每天 0.009% × 曝險
-- 資金以 BYUSDT 當保證金，假設年息 1.3%（Bybit 基本利率範例，實際會浮動）
+- 資金以 BYUSDT 當保證金，年息用 config.json 的 byusdt_apr（pumpfade apr 設定，預設 1.3%）
 - 這部分用總資金的 70%；另外 30% 由 turtle_paper.py（海龜）管理
 
 由 run_loop.sh 每小時呼叫；美股收盤後（美東 16:30 後）有新的完整交易日才做事。不會下任何真實訂單。
@@ -23,7 +23,6 @@ SHARE = 0.70
 FEE, FUND = 0.00055 + 0.0005, 0.00009
 TOP, PER_SECTOR = 10, 2
 N_TR, GAP, STEP = 4, 5, 21  # 4 份、錯開 5 天、每 21 個交易日
-APR = 0.013
 SECT = {}
 for _s, _n in {"半導體": "NVDA AVGO AMD INTC MU TSM QCOM ARM ASML AMAT KLAC LRCX TXN",
                "軟體": "MSFT ORCL ADBE CRM NOW PLTR SNOW NET CRWD PANW INTU SHOP",
@@ -110,7 +109,7 @@ def step_day(state, day, prev, data, msgs):
     for tr in state["tr"]:
         pos = value(tr, data, day, 4)
         tr["cash"] -= FUND * pos
-        tr["cash"] += (tr["cash"] + pos) * APR / 252
+        tr["cash"] += (tr["cash"] + pos) * T.byusdt_apr() / 252
         tot += tr["cash"] + pos
     state["equity"] = tot
     state["peak"] = max(state.get("peak", tot), tot)
