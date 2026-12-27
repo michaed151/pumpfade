@@ -197,7 +197,7 @@ def main():
     state = load_json(os.path.join(LOGS, "state.json"), {"notified": {}, "summary_date": ""})
     now = int(time.time() * 1000)
     keep_h = int(P["box_hours"] + P["pump_window"] + P["entry_window"] + P["max_hold"] + 60)
-    errors, live, watch = [], [], []
+    errors, live, watch, combo = [], [], [], []
     t0 = time.time()
 
     for s in usdt_perps(now):
@@ -218,6 +218,9 @@ def main():
             ev["symbol"] = s
             fts, frate = funding(s, ev["ts"] - 24 * H, now)
             r = simulate(A, ev, P, fts, frate)
+            combo.append({"key": f"{s}|{ev['ts']}", "symbol": s, "status": r["status"], "reason": reason_txt(r),
+                          "pnl": r["pnl"], "plan_loss": r["plan_loss"], "worst_dist": r["worst_dist"],
+                          "entry_ts": r.get("entry_ts"), "exit_ts": r.get("exit_ts")})
             if r["status"] == "no_trade" or (r["status"] == "closed" and now - r["exit_ts"] > 48 * H):
                 continue
             pl = plan(ev, P)
@@ -233,6 +236,8 @@ def main():
         if vbase > 0 and width <= P["box_max_width"] and v4 / vbase >= cfg["watch_rvol"]:
             watch.append({"symbol": s, "width": width, "rvol": v4 / vbase, "price": c[-1],
                           "box": (min(l[-B:]), max(h[-B:])), "t24": sum(t[-24:])})
+
+    save_json(os.path.join(LOGS, "live.json"), {"ts": now, "events": combo})  # 給 combo_paper.py（合併模擬盤）
 
     # 新訊號／狀態改變 → 立即推播
     for x in live:
